@@ -1,0 +1,111 @@
+import 'package:app_ifacil/Aluno/aluno_routes.dart';
+import 'package:app_ifacil/Aluno/screens/auth/widgets/auth_layout.dart';
+import 'package:app_ifacil/Aluno/screens/auth/widgets/campo_senha.dart';
+import 'package:app_ifacil/core/theme/app_colors.dart';
+import 'package:app_ifacil/core/utils/avisos.dart';
+import 'package:app_ifacil/core/utils/validadores.dart';
+import 'package:app_ifacil/widgets/button.dart';
+import 'package:app_ifacil/widgets/greenbutton.dart';
+import 'package:app_ifacil/widgets/text_input.dart';
+import 'package:flutter/material.dart';
+
+/// Login do aluno com e-mail e senha.
+class EntrarScreen extends StatefulWidget {
+  const EntrarScreen({super.key});
+
+  @override
+  State<EntrarScreen> createState() => _EntrarScreenState();
+}
+
+class _EntrarScreenState extends State<EntrarScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _email = TextEditingController();
+  final _senha = TextEditingController();
+  bool _carregando = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _senha.dispose();
+    super.dispose();
+  }
+
+  Future<void> _entrar() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _carregando = true);
+    // Simula a autenticação. Troque pela real depois.
+    await Future.delayed(const Duration(seconds: 1));
+    if (!mounted) return;
+    setState(() => _carregando = false);
+
+    Navigator.pushNamedAndRemoveUntil(context, AlunoRoutes.home, (_) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthLayout(
+      titulo: 'Bem-vindo ao IFácil',
+      subtitulo: 'Entre para continuar seus estudos',
+      children: [
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextInputField(
+                label: 'E-mail',
+                icone: Icons.email_outlined,
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                validator: Validadores.email,
+              ),
+              const SizedBox(height: 16),
+              CampoSenha(
+                controller: _senha,
+                validator: Validadores.senha,
+                onSubmitted: (_) => _entrar(),
+              ),
+            ],
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton(
+            onPressed: () => mostrarEmBreve(context, 'Recuperar senha'),
+            child: const Text('Esqueci a senha'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Greenbutton(
+          label: 'Entrar',
+          carregando: _carregando,
+          onPressed: _entrar,
+        ),
+        const DivisorOu(),
+        SocialButton(
+          iconName: 'google',
+          label: 'Continuar com Google',
+          onPressed: () => mostrarEmBreve(context, 'Login com Google'),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text(
+              'Não tem uma conta?',
+              style: TextStyle(color: AppColors.textoSecundario),
+            ),
+            TextButton(
+              onPressed: () =>
+                  Navigator.pushNamed(context, AlunoRoutes.cadastro),
+              child: const Text('Criar conta'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
