@@ -9,6 +9,7 @@ import 'package:app_ifacil/widgets/greenbutton.dart';
 import 'package:app_ifacil/widgets/text_input.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
 
 /// Cadastro de um novo aluno.
 class CadastroScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
   final _senha = TextEditingController();
   final _nome = TextEditingController();
   final _email = TextEditingController();
+  String? _polo;
   bool _carregando = false;
 
   @override
@@ -33,45 +35,56 @@ class _CadastroScreenState extends State<CadastroScreen> {
     super.dispose();
   }
 
-Future<void> _criarConta() async {
-  if (!_formKey.currentState!.validate()) return;
+  Future<void> _criarConta() async {
+    if (!_formKey.currentState!.validate()) return;
 
-  setState(() => _carregando = true);
+    setState(() => _carregando = true);
 
-  try {
-    final credencial =
-        await FirebaseAuth.instance.createUserWithEmailAndPassword(
-      email: _email.text.trim(),
-      password: _senha.text,
-    );
+    try {
+      final credencial =
+          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: _email.text.trim(),
+        password: _senha.text,
+      );
 
-    await credencial.user?.updateDisplayName(_nome.text.trim());
+      final usuario = credencial.user;
+      if (usuario == null) {
+        throw Exception('Não foi possível obter o usuário criado.');
+      }
 
-    if (!mounted) return;
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      AlunoRoutes.home,
-      (_) => false,
-    );
-  } on FirebaseAuthException catch (e) {
-    if (!mounted) return;
+      await usuario.updateDisplayName(_nome.text.trim());
 
-    final mensagem = switch (e.code) {
-      'email-already-in-use' => 'Este e-mail já está cadastrado.',
-      'invalid-email' => 'O e-mail informado é inválido.',
-      'weak-password' => 'A senha é muito fraca.',
-      'operation-not-allowed' => 'O cadastro por e-mail está desativado.',
-      'network-request-failed' => 'Verifique sua conexão com a internet.',
-      _ => 'Não foi possível criar a conta. Tente novamente.',
-    };
+      await FirebaseDatabase.instance
+          .ref('alunos/${usuario.uid}')
+          .set({
+        'nome': _nome.text.trim(),
+        'email': _email.text.trim(),
+        'polo': _polo,
+      });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mensagem)),
-    );
-  } finally {
-    if (mounted) setState(() => _carregando = false);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AlunoRoutes.home,
+        (_) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+
+      final mensagem = switch (e.code) {
+        'email-already-in-use' => 'Este e-mail já está cadastrado.',
+        'invalid-email' => 'O e-mail informado é inválido.',
+        'weak-password' => 'A senha é muito fraca.',
+        'operation-not-allowed' => 'O cadastro por e-mail está desativado.',
+        'network-request-failed' => 'Verifique sua conexão com a internet.',
+        _ => 'Não foi possível criar a conta. Tente novamente.',
+      };
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensagem)));
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
   }
-}
 
   void _irParaLogin() {
     if (Navigator.canPop(context)) {
@@ -122,11 +135,33 @@ Future<void> _criarConta() async {
                     Validadores.confirmarSenha(valor, _senha.text),
                 onSubmitted: (_) => _criarConta(),
               ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                initialValue: _polo,
+                hint: const Text('Selecione seu polo'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'Polo Instituto Federal',
+                    child: Text('Polo Instituto Federal'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Polo Centro',
+                    child: Text('Polo Centro'),
+                  ),
+                ],
+                onChanged: (valor) => setState(() => _polo = valor),
+                validator: (valor) =>
+                    valor == null ? 'Selecione seu polo' : null,
+              ),
             ],
           ),
         ),
         const SizedBox(height: 24),
-        Greenbutton(label: 'Criar conta', carregando: _carregando, onPressed: _criarConta),
+        Greenbutton(
+          label: 'Criar conta',
+          carregando: _carregando,
+          onPressed: _criarConta,
+        ),
         const SizedBox(height: 8),
         Wrap(
           alignment: WrapAlignment.center,
