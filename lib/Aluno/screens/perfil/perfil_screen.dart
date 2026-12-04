@@ -14,6 +14,7 @@ import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:flutter/material.dart';
 import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
+import 'package:app_ifacil/Aluno/services/desempenho_service.dart';
 
 /// Perfil do aluno: dados, estatísticas, progresso e conquistas.
 class PerfilScreen extends StatelessWidget {
@@ -60,37 +61,50 @@ class PerfilScreen extends StatelessWidget {
               ],
             ),
           ),
-          SecaoCard(
-            titulo: 'Estatísticas principais',
-            child: GradeResponsiva(
-              larguraMaxItem: 200,
-              children: [
-                EstatisticaTile(
-                  icone: Icons.track_changes,
-                  cor: AppColors.verde,
-                  valor: '${aluno.questoesRespondidas}',
-                  rotulo: 'Questões respondidas',
+          StreamBuilder<Map<String, dynamic>>(
+            stream: DesempenhoService.acompanharResumo(),
+            builder: (context, snapshot) {
+              final dados = snapshot.data ?? <String, dynamic>{};
+
+              final questoes =
+                  (dados['questoesRespondidas'] as num?)?.toInt() ?? 0;
+              final acertos = (dados['acertos'] as num?)?.toInt() ?? 0;
+              final pontos = (dados['pontos'] as num?)?.toInt() ?? 0;
+              final taxa = questoes == 0 ? 0 : (acertos * 100 / questoes).round();
+
+              return SecaoCard(
+                titulo: 'Estatísticas principais',
+                child: GradeResponsiva(
+                  larguraMaxItem: 200,
+                  children: [
+                    EstatisticaTile(
+                      icone: Icons.track_changes,
+                      cor: AppColors.verde,
+                      valor: '$questoes',
+                      rotulo: 'Questões respondidas',
+                    ),
+                    EstatisticaTile(
+                      icone: Icons.workspace_premium_outlined,
+                      cor: AppColors.laranja,
+                      valor: '$pontos',
+                      rotulo: 'Pontos totais',
+                    ),
+                    EstatisticaTile(
+                      icone: Icons.trending_up,
+                      cor: AppColors.azul,
+                      valor: '$taxa%',
+                      rotulo: 'Taxa de acerto',
+                    ),
+                    EstatisticaTile(
+                      icone: Icons.local_fire_department,
+                      cor: AppColors.vermelho,
+                      valor: '${aluno.diasSequencia}',
+                      rotulo: 'Dias de sequência',
+                    ),
+                  ],
                 ),
-                EstatisticaTile(
-                  icone: Icons.workspace_premium_outlined,
-                  cor: AppColors.laranja,
-                  valor: '${aluno.pontos}',
-                  rotulo: 'Pontos totais',
-                ),
-                EstatisticaTile(
-                  icone: Icons.trending_up,
-                  cor: AppColors.azul,
-                  valor: '${(aluno.taxaAcerto * 100).round()}%',
-                  rotulo: 'Taxa de acerto',
-                ),
-                EstatisticaTile(
-                  icone: Icons.local_fire_department,
-                  cor: AppColors.vermelho,
-                  valor: '${aluno.diasSequencia}',
-                  rotulo: 'Dias de sequência',
-                ),
-              ],
-            ),
+              );
+            },
           ),
           const SecaoCard(
             titulo: 'Progresso por matéria',
