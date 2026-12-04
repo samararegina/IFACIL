@@ -14,6 +14,7 @@ import 'package:app_ifacil/core/constants/app_assets.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:flutter/material.dart';
+import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
 
 /// Tela inicial (dashboard) do aluno.
 class HomeScreen extends StatelessWidget {
@@ -32,7 +33,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(width: 12),
           Flexible(
             child: Text(
-              'Olá, ${aluno.primeiroNome}!',
+              'Olá, ${DadosUsuario.primeiroNome}!',
               overflow: TextOverflow.ellipsis,
             ),
           ),

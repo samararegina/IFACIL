@@ -13,6 +13,7 @@ import 'package:app_ifacil/Aluno/widgets/secao_card.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:flutter/material.dart';
+import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
 
 /// Perfil do aluno: dados, estatísticas, progresso e conquistas.
 class PerfilScreen extends StatelessWidget {
@@ -35,7 +36,7 @@ class PerfilScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              aluno.nome,
+              DadosUsuario.nome,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
             Text(aluno.turma),
@@ -48,7 +49,7 @@ class PerfilScreen extends StatelessWidget {
                 _InfoTile(
                   icone: Icons.email_outlined,
                   rotulo: 'E-mail',
-                  valor: aluno.email,
+                  valor: DadosUsuario.email,
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 _InfoTile(
