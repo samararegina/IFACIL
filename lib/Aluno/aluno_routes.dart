@@ -8,6 +8,7 @@ import 'package:app_ifacil/Aluno/screens/ranking/ranking_screen.dart';
 import 'package:app_ifacil/Aluno/screens/shell/aluno_shell.dart';
 import 'package:app_ifacil/Aluno/screens/simulados/simulado_em_andamento_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 /// Todas as rotas (telas) do aluno ficam aqui.
 ///
@@ -45,7 +46,15 @@ abstract final class AlunoRoutes {
   };
 
   /// Sai da conta e volta para a tela de login.
-  static void sair(BuildContext context) {
-    Navigator.pushNamedAndRemoveUntil(context, entrar, (_) => false);
-  }
+static Future<void> sair(BuildContext context) async {
+  await FirebaseAuth.instance.signOut();
+
+  if (!context.mounted) return;
+
+  Navigator.pushNamedAndRemoveUntil(
+    context,
+    entrar,
+    (_) => false,
+  );
+}
 }

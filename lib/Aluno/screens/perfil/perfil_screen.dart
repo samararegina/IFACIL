@@ -29,7 +29,7 @@ class PerfilScreen extends StatelessWidget {
         cabecalho: CabecalhoDestaque(
           children: [
             AvatarIniciais(
-              iniciais: aluno.iniciais,
+              iniciais: DadosUsuario.iniciais,
               raio: 44,
               cor: Colors.white,
               corTexto: AppColors.verde,
