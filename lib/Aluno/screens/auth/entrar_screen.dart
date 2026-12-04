@@ -8,6 +8,7 @@ import 'package:app_ifacil/widgets/button.dart';
 import 'package:app_ifacil/widgets/greenbutton.dart';
 import 'package:app_ifacil/widgets/text_input.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 /// Login do aluno com e-mail e senha.
 class EntrarScreen extends StatefulWidget {
@@ -30,17 +31,44 @@ class _EntrarScreenState extends State<EntrarScreen> {
     super.dispose();
   }
 
-  Future<void> _entrar() async {
-    if (!_formKey.currentState!.validate()) return;
+Future<void> _entrar() async {
+  if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _carregando = true);
-    // Simula a autenticação. Troque pela real depois.
-    await Future.delayed(const Duration(seconds: 1));
+  setState(() => _carregando = true);
+
+  try {
+    await FirebaseAuth.instance.signInWithEmailAndPassword(
+      email: _email.text.trim(),
+      password: _senha.text,
+    );
+
     if (!mounted) return;
-    setState(() => _carregando = false);
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AlunoRoutes.home,
+      (_) => false,
+    );
+  } on FirebaseAuthException catch (e) {
+    if (!mounted) return;
 
-    Navigator.pushNamedAndRemoveUntil(context, AlunoRoutes.home, (_) => false);
+    final mensagem = switch (e.code) {
+      'invalid-email' => 'O e-mail informado é inválido.',
+      'user-not-found' || 'wrong-password' || 'invalid-credential' =>
+        'E-mail ou senha incorretos.',
+      'user-disabled' => 'Esta conta foi desativada.',
+      'too-many-requests' =>
+        'Muitas tentativas. Aguarde um pouco e tente novamente.',
+      'network-request-failed' => 'Verifique sua conexão com a internet.',
+      _ => 'Não foi possível entrar. Tente novamente.',
+    };
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensagem)),
+    );
+  } finally {
+    if (mounted) setState(() => _carregando = false);
   }
+}
 
   @override
   Widget build(BuildContext context) {

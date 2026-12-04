@@ -8,7 +8,7 @@ import 'package:app_ifacil/widgets/button.dart';
 import 'package:app_ifacil/widgets/greenbutton.dart';
 import 'package:app_ifacil/widgets/text_input.dart';
 import 'package:flutter/material.dart';
-
+import 'package:firebase_auth/firebase_auth.dart';
 
 /// Cadastro de um novo aluno.
 class CadastroScreen extends StatefulWidget {
@@ -21,18 +21,57 @@ class CadastroScreen extends StatefulWidget {
 class _CadastroScreenState extends State<CadastroScreen> {
   final _formKey = GlobalKey<FormState>();
   final _senha = TextEditingController();
+  final _nome = TextEditingController();
+  final _email = TextEditingController();
+  bool _carregando = false;
 
   @override
   void dispose() {
     _senha.dispose();
+    _nome.dispose();
+    _email.dispose();
     super.dispose();
   }
 
-  void _criarConta() {
-    if (!_formKey.currentState!.validate()) return;
-    // Aqui entra o cadastro real depois.
-    Navigator.pushNamedAndRemoveUntil(context, AlunoRoutes.home, (_) => false);
+Future<void> _criarConta() async {
+  if (!_formKey.currentState!.validate()) return;
+
+  setState(() => _carregando = true);
+
+  try {
+    final credencial =
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      email: _email.text.trim(),
+      password: _senha.text,
+    );
+
+    await credencial.user?.updateDisplayName(_nome.text.trim());
+
+    if (!mounted) return;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AlunoRoutes.home,
+      (_) => false,
+    );
+  } on FirebaseAuthException catch (e) {
+    if (!mounted) return;
+
+    final mensagem = switch (e.code) {
+      'email-already-in-use' => 'Este e-mail já está cadastrado.',
+      'invalid-email' => 'O e-mail informado é inválido.',
+      'weak-password' => 'A senha é muito fraca.',
+      'operation-not-allowed' => 'O cadastro por e-mail está desativado.',
+      'network-request-failed' => 'Verifique sua conexão com a internet.',
+      _ => 'Não foi possível criar a conta. Tente novamente.',
+    };
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(mensagem)),
+    );
+  } finally {
+    if (mounted) setState(() => _carregando = false);
   }
+}
 
   void _irParaLogin() {
     if (Navigator.canPop(context)) {
@@ -53,17 +92,19 @@ class _CadastroScreenState extends State<CadastroScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const TextInputField(
+              TextInputField(
                 label: 'Nome completo',
                 icone: Icons.person_outline,
+                controller: _nome,
                 textCapitalization: TextCapitalization.words,
                 textInputAction: TextInputAction.next,
                 validator: Validadores.obrigatorio,
               ),
               const SizedBox(height: 16),
-              const TextInputField(
+              TextInputField(
                 label: 'E-mail',
                 icone: Icons.email_outlined,
+                controller: _email,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 validator: Validadores.email,
@@ -85,7 +126,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
           ),
         ),
         const SizedBox(height: 24),
-        Greenbutton(label: 'Criar conta', onPressed: _criarConta),
+        Greenbutton(label: 'Criar conta', carregando: _carregando, onPressed: _criarConta),
         const SizedBox(height: 8),
         Wrap(
           alignment: WrapAlignment.center,
