@@ -6,6 +6,7 @@ import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:flutter/material.dart';
+import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
 
 /// Menu lateral aberto pelo botão "Menu" da barra de navegação.
 ///
@@ -43,7 +44,7 @@ class AlunoMenuLateral extends StatelessWidget {
             child: Row(
               children: [
                 AvatarIniciais(
-                  iniciais: aluno.iniciais,
+                  iniciais: DadosUsuario.iniciais,
                   raio: 28,
                   cor: Colors.white,
                   corTexto: AppColors.verde,
@@ -54,7 +55,7 @@ class AlunoMenuLateral extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        aluno.nome,
+                        DadosUsuario.nome,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 18,
