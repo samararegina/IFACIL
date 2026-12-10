@@ -61,5 +61,27 @@ class DesempenhoService {
         return <String, dynamic>{};
       });
 }
+
+static Stream<int> acompanharRespostasHoje() {
+  final usuario = FirebaseAuth.instance.currentUser;
+
+  if (usuario == null) {
+    return Stream<int>.error(
+      StateError('É necessário estar logado para consultar o desempenho.'),
+    );
+  }
+
+  final agora = DateTime.now();
+  final inicioHoje = DateTime(agora.year, agora.month, agora.day);
+  final inicioAmanha = DateTime(agora.year, agora.month, agora.day + 1);
+
+  return FirebaseDatabase.instance
+      .ref('usuarios/${usuario.uid}/historicoRespostas')
+      .orderByChild('respondidaEm')
+      .startAt(inicioHoje.millisecondsSinceEpoch)
+      .endAt(inicioAmanha.millisecondsSinceEpoch - 1)
+      .onValue
+      .map((evento) => evento.snapshot.children.length);
+}
 }
 
