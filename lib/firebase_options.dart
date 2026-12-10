@@ -59,7 +59,7 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyCVlUObM9BPACLejGuolPoQ1C0kwbX5PDQ',
-    appId: '1:48966231102:android:b5e92a014e968b5e695d6f',
+    appId: '1:48966231102:android:a32fd7910cf262a7695d6f',
     messagingSenderId: '48966231102',
     projectId: 'ifacil-4e76d',
     databaseURL: 'https://ifacil-4e76d-default-rtdb.firebaseio.com',

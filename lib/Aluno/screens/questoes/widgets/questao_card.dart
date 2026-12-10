@@ -3,6 +3,7 @@ import 'package:app_ifacil/Aluno/widgets/alternativa_tile.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:flutter/material.dart';
+import 'package:app_ifacil/Aluno/services/desempenho_service.dart';
 
 /// Card de uma questão do feed: escolher a alternativa e responder.
 class QuestaoCard extends StatefulWidget {
@@ -17,6 +18,42 @@ class QuestaoCard extends StatefulWidget {
 class _QuestaoCardState extends State<QuestaoCard> {
   int? _selecionada;
   bool _respondida = false;
+  bool _salvando = false;
+
+  Future<void> _responder() async {
+  final indice = _selecionada;
+
+  if (indice == null || _respondida || _salvando) return;
+
+  final questao = widget.questao;
+  final acertou = indice == questao.indiceCorreto;
+
+  setState(() => _salvando = true);
+
+  try {
+    await DesempenhoService.registrarResposta(
+      questaoId: '${questao.materia.name}_${questao.numero}',
+      materia: questao.materia.nome,
+      acertou: acertou,
+      pontosGanhos: acertou ? 5 : 0,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _respondida = true;
+      _salvando = false;
+    });
+  } catch (_) {
+    if (!mounted) return;
+    setState(() => _salvando = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Não foi possível salvar o desempenho. Tente novamente.'),
+      ),
+    );
+  }
+}
 
   EstadoAlternativa _estado(int indice) {
     if (!_respondida) return EstadoAlternativa.normal;
@@ -68,7 +105,7 @@ class _QuestaoCardState extends State<QuestaoCard> {
                 texto: texto,
                 selecionada: _selecionada == i,
                 estado: _estado(i),
-                onTap: _respondida
+                onTap: _respondida || _salvando
                     ? null
                     : () => setState(() => _selecionada = i),
               ),
@@ -95,10 +132,10 @@ class _QuestaoCardState extends State<QuestaoCard> {
                 ),
                 const Spacer(),
                 FilledButton(
-                  onPressed: _selecionada == null || _respondida
+                  onPressed: _selecionada == null || _respondida || _salvando
                       ? null
-                      : () => setState(() => _respondida = true),
-                  child: Text(_respondida ? 'Respondida' : 'Responder'),
+                      : _responder,
+                  child: Text(_salvando ? 'Salvando...' : _respondida ? 'Respondida' : 'Responder'),
                 ),
               ],
             ),
@@ -108,3 +145,4 @@ class _QuestaoCardState extends State<QuestaoCard> {
     );
   }
 }
+

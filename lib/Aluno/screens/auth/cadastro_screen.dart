@@ -55,11 +55,12 @@ class _CadastroScreenState extends State<CadastroScreen> {
       await usuario.updateDisplayName(_nome.text.trim());
 
       await FirebaseDatabase.instance
-          .ref('alunos/${usuario.uid}')
+          .ref('usuarios/${usuario.uid}')
           .set({
         'nome': _nome.text.trim(),
         'email': _email.text.trim(),
         'polo': _polo,
+        'tipo': 'aluno'
       });
 
       if (!mounted) return;

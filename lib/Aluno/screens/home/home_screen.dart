@@ -15,6 +15,7 @@ import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:flutter/material.dart';
 import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
+import 'package:app_ifacil/Aluno/services/desempenho_service.dart';
 
 /// Tela inicial (dashboard) do aluno.
 class HomeScreen extends StatelessWidget {
@@ -68,31 +69,44 @@ class HomeScreen extends StatelessWidget {
             total: DadosMock.missaoTotal,
             recompensa: '+50 pontos ao concluir',
           ),
-          const SecaoCard(
-            titulo: 'Seu progresso',
-            child: GradeResponsiva(
-              larguraMaxItem: 140,
-              children: [
-                EstatisticaTile(
-                  icone: Icons.trending_up,
-                  cor: AppColors.verde,
-                  valor: '68%',
-                  rotulo: 'Acertos',
+          StreamBuilder<Map<String, dynamic>>(
+            stream: DesempenhoService.acompanharResumo(),
+            builder: (context, snapshot) {
+              final dados = snapshot.data ?? <String, dynamic>{};
+
+              final questoes =
+                  (dados['questoesRespondidas'] as num?)?.toInt() ?? 0;
+              final acertos = (dados['acertos'] as num?)?.toInt() ?? 0;
+              final pontos = (dados['pontos'] as num?)?.toInt() ?? 0;
+              final taxa = questoes == 0 ? 0 : (acertos * 100 / questoes).round();
+
+              return SecaoCard(
+                titulo: 'Seu progresso',
+                child: GradeResponsiva(
+                  larguraMaxItem: 140,
+                  children: [
+                    EstatisticaTile(
+                      icone: Icons.trending_up,
+                      cor: AppColors.verde,
+                      valor: '$taxa%',
+                      rotulo: 'Acertos',
+                    ),
+                    EstatisticaTile(
+                      icone: Icons.task_alt,
+                      cor: AppColors.azul,
+                      valor: '$questoes',
+                      rotulo: 'Questões',
+                    ),
+                    EstatisticaTile(
+                      icone: Icons.workspace_premium_outlined,
+                      cor: AppColors.laranja,
+                      valor: '$pontos',
+                      rotulo: 'Pontos',
+                    ),
+                  ],
                 ),
-                EstatisticaTile(
-                  icone: Icons.task_alt,
-                  cor: AppColors.azul,
-                  valor: '234',
-                  rotulo: 'Questões',
-                ),
-                EstatisticaTile(
-                  icone: Icons.workspace_premium_outlined,
-                  cor: AppColors.laranja,
-                  valor: '2.1k',
-                  rotulo: 'Pontos',
-                ),
-              ],
-            ),
+              );
+            },
           ),
           const PosicaoRankingCard(),
           const DesempenhoSemanalCard(
