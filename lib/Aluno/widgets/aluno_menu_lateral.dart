@@ -1,6 +1,6 @@
 import 'package:app_ifacil/Aluno/aluno_routes.dart';
-import 'package:app_ifacil/Aluno/data/dados_mock.dart';
-import 'package:app_ifacil/Aluno/widgets/avatar_iniciais.dart';
+import 'package:app_ifacil/Aluno/services/perfil_service.dart';
+import 'package:app_ifacil/Aluno/widgets/avatar_usuario.dart';
 import 'package:app_ifacil/core/constants/app_assets.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/theme/app_raio.dart';
@@ -24,8 +24,6 @@ class AlunoMenuLateral extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const aluno = DadosMock.aluno;
-
     return Drawer(
       backgroundColor: Colors.white,
       clipBehavior: Clip.antiAlias, // cabeçalho verde respeita os cantos
@@ -43,12 +41,7 @@ class AlunoMenuLateral extends StatelessWidget {
             ),
             child: Row(
               children: [
-                AvatarIniciais(
-                  iniciais: DadosUsuario.iniciais,
-                  raio: 28,
-                  cor: Colors.white,
-                  corTexto: AppColors.verde,
-                ),
+                const AvatarUsuario(raio: 28),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -62,9 +55,12 @@ class AlunoMenuLateral extends StatelessWidget {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      Text(
-                        aluno.turma,
-                        style: const TextStyle(color: Colors.white70),
+                      StreamBuilder<String?>(
+                        stream: PerfilService.acompanharPolo(),
+                        builder: (context, polo) => Text(
+                          polo.data ?? 'Estudante IFMA',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
                       ),
                     ],
                   ),

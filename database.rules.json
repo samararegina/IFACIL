@@ -1,0 +1,34 @@
+{
+  "rules": {
+    "usuarios": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.child('tipo').val() === 'aluno') || (data.exists() && newData.child('tipo').val() === data.child('tipo').val()))",
+        "historicoRespostas": {
+          ".indexOn": ["respondidaEm"]
+        }
+      }
+    },
+    "ranking": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "questoes": {
+      ".read": "auth != null",
+      ".indexOn": ["autorId", "status"],
+      "$id": {
+        ".write": "auth != null && root.child('usuarios/' + auth.uid + '/tipo').val() === 'professor' && (!data.exists() || data.child('autorId').val() === auth.uid) && (!newData.exists() || newData.child('autorId').val() === auth.uid)"
+      }
+    },
+    "materiais": {
+      ".read": "auth != null",
+      ".indexOn": ["data"],
+      "$id": {
+        ".write": "auth != null && root.child('usuarios/' + auth.uid + '/tipo').val() === 'professor' && (!data.exists() || data.child('autorId').val() === auth.uid) && (!newData.exists() || newData.child('autorId').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['titulo', 'disciplina', 'url', 'autorId', 'data']) && newData.child('url').isString() && newData.child('url').val().beginsWith('https://')"
+      }
+    }
+  }
+}

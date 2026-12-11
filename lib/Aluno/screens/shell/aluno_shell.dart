@@ -1,7 +1,10 @@
 import 'package:app_ifacil/Aluno/screens/home/home_screen.dart';
 import 'package:app_ifacil/Aluno/screens/materiais/materiais_screen.dart';
+import 'package:app_ifacil/Aluno/screens/polo/escolher_polo_screen.dart';
 import 'package:app_ifacil/Aluno/screens/questoes/questoes_screen.dart';
 import 'package:app_ifacil/Aluno/screens/simulados/simulados_screen.dart';
+import 'package:app_ifacil/Aluno/services/perfil_service.dart';
+import 'package:app_ifacil/Aluno/services/ranking_service.dart';
 import 'package:app_ifacil/Aluno/widgets/aluno_menu_lateral.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +31,9 @@ class _AlunoShellState extends State<AlunoShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   AbaAluno _aba = AbaAluno.inicio;
 
+  // Quem ainda não tem polo (ex.: 1º acesso pelo Google) escolhe antes.
+  late final Stream<String?> _polo = PerfilService.acompanharPolo();
+
   // As telas de cada aba. O IndexedStack mantém o estado delas
   // (filtro escolhido, rolagem...) ao trocar de aba.
   static const _telas = [
@@ -36,6 +42,13 @@ class _AlunoShellState extends State<AlunoShell> {
     SimuladosScreen(),
     MateriaisScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    // Garante que o aluno apareça no ranking (ignora se falhar).
+    RankingService.garantirMinhaLinha().catchError((_) {});
+  }
 
   void _trocarAba(AbaAluno aba) => setState(() => _aba = aba);
 
@@ -50,6 +63,20 @@ class _AlunoShellState extends State<AlunoShell> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<String?>(
+      stream: _polo,
+      builder: (context, snapshot) {
+        final semPolo =
+            snapshot.connectionState == ConnectionState.active &&
+            !snapshot.hasError &&
+            snapshot.data == null;
+        return semPolo ? const EscolherPoloScreen() : _moldura();
+      },
+    );
+  }
+
+  /// Abas + barra de navegação + menu lateral.
+  Widget _moldura() {
     return PopScope(
       // Fora do Início, o "voltar" do celular volta para o Início.
       canPop: _aba == AbaAluno.inicio,

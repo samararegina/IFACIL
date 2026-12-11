@@ -1,8 +1,10 @@
 import 'package:app_ifacil/Aluno/aluno_routes.dart';
+import 'package:app_ifacil/Aluno/data/polos.dart';
 import 'package:app_ifacil/Aluno/screens/auth/widgets/auth_layout.dart';
 import 'package:app_ifacil/Aluno/screens/auth/widgets/campo_senha.dart';
+import 'package:app_ifacil/Aluno/screens/auth/widgets/entrar_com_google.dart';
+import 'package:app_ifacil/Aluno/services/auth_service.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
-import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:app_ifacil/core/utils/validadores.dart';
 import 'package:app_ifacil/widgets/button.dart';
 import 'package:app_ifacil/widgets/greenbutton.dart';
@@ -63,6 +65,9 @@ class _CadastroScreenState extends State<CadastroScreen> {
         'tipo': 'aluno'
       });
 
+      // Já entra no ranking com 0 pontos.
+      await AuthService.entrarNoRanking(usuario.uid, _nome.text.trim());
+
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(
         context,
@@ -70,6 +75,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
         (_) => false,
       );
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
 
       final mensagem = switch (e.code) {
         'email-already-in-use' => 'Este e-mail já está cadastrado.',
@@ -140,15 +146,9 @@ class _CadastroScreenState extends State<CadastroScreen> {
               DropdownButtonFormField<String>(
                 initialValue: _polo,
                 hint: const Text('Selecione seu polo'),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Polo Instituto Federal',
-                    child: Text('Polo Instituto Federal'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'Polo Centro',
-                    child: Text('Polo Centro'),
-                  ),
+                items: [
+                  for (final polo in Polos.lista)
+                    DropdownMenuItem(value: polo, child: Text(polo)),
                 ],
                 onChanged: (valor) => setState(() => _polo = valor),
                 validator: (valor) =>
@@ -179,7 +179,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
         SocialButton(
           iconName: 'google',
           label: 'Cadastrar com Google',
-          onPressed: () => mostrarEmBreve(context, 'Cadastro com Google'),
+          onPressed: () => entrarComGoogle(context),
         ),
       ],
     );

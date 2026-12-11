@@ -14,8 +14,8 @@ class DesempenhoSemanalCard extends StatelessWidget {
     required this.taxaAcerto,
   });
 
-  /// Lista de (dia, porcentagem de 0 a 100).
-  final List<(String, int)> dias;
+  /// Lista de (dia, porcentagem de 0 a 100). null = dia sem respostas.
+  final List<(String, int?)> dias;
   final int totalQuestoes;
   final String taxaAcerto;
 
@@ -47,11 +47,14 @@ class DesempenhoSemanalCard extends StatelessWidget {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text('$valor', style: const TextStyle(fontSize: 11)),
+                        Text(
+                          valor == null ? '–' : '$valor',
+                          style: const TextStyle(fontSize: 11),
+                        ),
                         const SizedBox(height: 4),
                         Container(
                           width: 18,
-                          height: _alturaMaxBarra * valor / 100,
+                          height: _alturaMaxBarra * (valor ?? 0) / 100,
                           decoration: const BoxDecoration(
                             color: AppColors.verde,
                             borderRadius: BorderRadius.vertical(

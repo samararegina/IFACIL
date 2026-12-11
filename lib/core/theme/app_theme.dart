@@ -149,6 +149,16 @@ abstract final class AppTheme {
 
       dialogTheme: const DialogThemeData(shape: cantos),
 
+      // Janelas que sobem de baixo: arredonda só em cima.
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRaio.padrao),
+          ),
+        ),
+      ),
+
       // Menu lateral (abre pela direita): arredonda só o lado de dentro.
       drawerTheme: const DrawerThemeData(
         endShape: RoundedRectangleBorder(

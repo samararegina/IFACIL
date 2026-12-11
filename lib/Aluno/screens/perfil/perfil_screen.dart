@@ -1,9 +1,8 @@
-import 'package:app_ifacil/Aluno/data/dados_mock.dart';
 import 'package:app_ifacil/Aluno/models/materia.dart';
 import 'package:app_ifacil/Aluno/screens/perfil/widgets/conquista_item.dart';
 import 'package:app_ifacil/Aluno/screens/perfil/widgets/progresso_materia.dart';
 import 'package:app_ifacil/Aluno/widgets/aluno_scaffold.dart';
-import 'package:app_ifacil/Aluno/widgets/avatar_iniciais.dart';
+import 'package:app_ifacil/Aluno/widgets/avatar_usuario.dart';
 import 'package:app_ifacil/Aluno/widgets/cabecalho_destaque.dart';
 import 'package:app_ifacil/Aluno/widgets/estatistica_tile.dart';
 import 'package:app_ifacil/Aluno/widgets/grade_responsiva.dart';
@@ -15,32 +14,41 @@ import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:flutter/material.dart';
 import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
 import 'package:app_ifacil/Aluno/services/desempenho_service.dart';
+import 'package:app_ifacil/Aluno/services/perfil_service.dart';
 
 /// Perfil do aluno: dados, estatísticas, progresso e conquistas.
-class PerfilScreen extends StatelessWidget {
+class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    const aluno = DadosMock.aluno;
+  State<PerfilScreen> createState() => _PerfilScreenState();
+}
 
+class _PerfilScreenState extends State<PerfilScreen> {
+  // Criados uma vez só, para não reconectar ao banco a cada atualização.
+  late final Stream<String?> _polo = PerfilService.acompanharPolo();
+  late final Stream<Map<String, dynamic>> _resumo =
+      DesempenhoService.acompanharResumo();
+  late final Stream<int> _diasSeguidos =
+      DesempenhoService.acompanharDiasSeguidos();
+
+  @override
+  Widget build(BuildContext context) {
     return AlunoScaffold(
       titulo: 'Meu perfil',
       body: ResponsiveBody(
         cabecalho: CabecalhoDestaque(
           children: [
-            AvatarIniciais(
-              iniciais: DadosUsuario.iniciais,
-              raio: 44,
-              cor: Colors.white,
-              corTexto: AppColors.verde,
-            ),
+            const AvatarUsuario(raio: 44),
             const SizedBox(height: 12),
             Text(
               DadosUsuario.nome,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            Text(aluno.turma),
+            StreamBuilder<String?>(
+              stream: _polo,
+              builder: (context, polo) => Text(polo.data ?? 'Estudante IFMA'),
+            ),
           ],
         ),
         children: [
@@ -56,13 +64,13 @@ class PerfilScreen extends StatelessWidget {
                 _InfoTile(
                   icone: Icons.calendar_today_outlined,
                   rotulo: 'Membro desde',
-                  valor: aluno.membroDesde,
+                  valor: DadosUsuario.membroDesde,
                 ),
               ],
             ),
           ),
           StreamBuilder<Map<String, dynamic>>(
-            stream: DesempenhoService.acompanharResumo(),
+            stream: _resumo,
             builder: (context, snapshot) {
               final dados = snapshot.data ?? <String, dynamic>{};
 
@@ -95,11 +103,14 @@ class PerfilScreen extends StatelessWidget {
                       valor: '$taxa%',
                       rotulo: 'Taxa de acerto',
                     ),
-                    EstatisticaTile(
-                      icone: Icons.local_fire_department,
-                      cor: AppColors.vermelho,
-                      valor: '${aluno.diasSequencia}',
-                      rotulo: 'Dias de sequência',
+                    StreamBuilder<int>(
+                      stream: _diasSeguidos,
+                      builder: (context, dias) => EstatisticaTile(
+                        icone: Icons.local_fire_department,
+                        cor: AppColors.vermelho,
+                        valor: '${dias.data ?? 0}',
+                        rotulo: 'Dias de sequência',
+                      ),
                     ),
                   ],
                 ),

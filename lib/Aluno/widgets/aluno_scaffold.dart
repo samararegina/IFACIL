@@ -16,6 +16,7 @@ class AlunoScaffold extends StatelessWidget {
     required this.body,
     this.actions,
     this.onVoltar,
+    this.alturaBarra,
   }) : assert(titulo != null || tituloWidget != null);
 
   final String? titulo;
@@ -28,10 +29,15 @@ class AlunoScaffold extends StatelessWidget {
   /// setinha aparece sozinha e volta para a tela anterior.
   final VoidCallback? onVoltar;
 
+  /// Altura da barra verde (null = padrão). Use quando o título tem
+  /// duas linhas, como no Início.
+  final double? alturaBarra;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: alturaBarra,
         leading: onVoltar == null ? null : BackButton(onPressed: onVoltar),
         title: tituloWidget ?? Text(titulo!),
         actions: actions,

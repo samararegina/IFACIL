@@ -4,7 +4,8 @@ import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:flutter/material.dart';
 
 /// Card de um tipo de simulado, com lista de características,
-/// botão para começar e resultado anterior no rodapé.
+/// botão para começar e resultado anterior no rodapé
+/// (ou um aviso, se o aluno ainda não fez nenhum).
 class SimuladoCard extends StatelessWidget {
   const SimuladoCard({
     super.key,
@@ -138,23 +139,34 @@ class SimuladoCard extends StatelessWidget {
                   size: 20,
                 ),
                 const SizedBox(width: 6),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      text: '$rotuloResultado ',
-                      children: [
-                        TextSpan(
-                          text: resultado,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ],
+                if (realizados == 0)
+                  const Expanded(
+                    child: Text(
+                      'Você ainda não fez este simulado.',
+                      style: TextStyle(color: AppColors.textoSecundario),
+                    ),
+                  )
+                else ...[
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        text: '$rotuloResultado ',
+                        children: [
+                          TextSpan(
+                            text: resultado,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-                Text(
-                  '$realizados realizados',
-                  style: const TextStyle(color: AppColors.textoSecundario),
-                ),
+                  Text(
+                    realizados == 1 ? '1 realizado' : '$realizados realizados',
+                    style: const TextStyle(color: AppColors.textoSecundario),
+                  ),
+                ],
               ],
             ),
           ),

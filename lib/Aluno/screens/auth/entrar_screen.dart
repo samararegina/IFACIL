@@ -1,6 +1,7 @@
 import 'package:app_ifacil/Aluno/aluno_routes.dart';
 import 'package:app_ifacil/Aluno/screens/auth/widgets/auth_layout.dart';
 import 'package:app_ifacil/Aluno/screens/auth/widgets/campo_senha.dart';
+import 'package:app_ifacil/Aluno/screens/auth/widgets/entrar_com_google.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:app_ifacil/core/utils/validadores.dart';
@@ -115,7 +116,7 @@ Future<void> _entrar() async {
         SocialButton(
           iconName: 'google',
           label: 'Continuar com Google',
-          onPressed: () => mostrarEmBreve(context, 'Login com Google'),
+          onPressed: () => entrarComGoogle(context),
         ),
         const SizedBox(height: 16),
         Wrap(

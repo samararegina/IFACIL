@@ -7,8 +7,8 @@ import 'package:app_ifacil/Aluno/screens/questoes/feed_questoes_screen.dart';
 import 'package:app_ifacil/Aluno/screens/ranking/ranking_screen.dart';
 import 'package:app_ifacil/Aluno/screens/shell/aluno_shell.dart';
 import 'package:app_ifacil/Aluno/screens/simulados/simulado_em_andamento_screen.dart';
+import 'package:app_ifacil/Aluno/services/auth_service.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 /// Todas as rotas (telas) do aluno ficam aqui.
 ///
@@ -35,11 +35,11 @@ abstract final class AlunoRoutes {
     feedQuestoes: (context) => FeedQuestoesScreen(
       topico: ModalRoute.of(context)!.settings.arguments as Topico,
     ),
-    // Recebe o tipo de simulado (real ou personalizado).
+    // Recebe como montar o simulado (Real ou Personalizado).
     simuladoEmAndamento: (context) => SimuladoEmAndamentoScreen(
-      tipo:
-          ModalRoute.of(context)!.settings.arguments as TipoSimulado? ??
-          TipoSimulado.real,
+      config:
+          ModalRoute.of(context)!.settings.arguments as ConfigSimulado? ??
+          ConfigSimulado.real,
     ),
     ranking: (_) => const RankingScreen(),
     perfil: (_) => const PerfilScreen(),
@@ -47,7 +47,7 @@ abstract final class AlunoRoutes {
 
   /// Sai da conta e volta para a tela de login.
 static Future<void> sair(BuildContext context) async {
-  await FirebaseAuth.instance.signOut();
+  await AuthService.sair();
 
   if (!context.mounted) return;
 

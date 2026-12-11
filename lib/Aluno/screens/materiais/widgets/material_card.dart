@@ -1,25 +1,52 @@
 import 'package:app_ifacil/Aluno/models/material_estudo.dart';
+import 'package:app_ifacil/Aluno/services/missao_service.dart';
 import 'package:app_ifacil/Aluno/widgets/icone_destaque.dart';
 import 'package:app_ifacil/Aluno/widgets/materia_tag.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
+import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:app_ifacil/core/utils/avisos.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// Card de um material (PDF ou vídeo) com os botões de ação.
+/// Card de um material (arquivo ou vídeo). O botão abre o link cadastrado
+/// pelo professor no navegador ou no app de vídeo do celular.
 class MaterialCard extends StatelessWidget {
-  const MaterialCard({super.key, required this.material});
+  const MaterialCard({super.key, required this.material, this.lido = false});
 
   final MaterialEstudo material;
+
+  /// true se o aluno já abriu este material alguma vez.
+  final bool lido;
+
+  Future<void> _abrir(BuildContext context) async {
+    final link = Uri.tryParse(material.url);
+    var abriu = false;
+
+    if (link != null) {
+      try {
+        abriu = await launchUrl(link, mode: LaunchMode.externalApplication);
+      } catch (_) {
+        abriu = false;
+      }
+    }
+
+    if (!abriu) {
+      if (context.mounted) {
+        mostrarAviso(context, 'Não foi possível abrir este material.');
+      }
+      return;
+    }
+
+    // Conta como leitura para a missão do dia.
+    try {
+      await MissaoService.registrarLeitura(material.id);
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
     final cor = material.materia.cor;
     final ehVideo = material.tipo == TipoMaterial.video;
-
-    final estiloBotaoCheio = FilledButton.styleFrom(
-      backgroundColor: cor,
-      minimumSize: const Size(64, 44),
-    );
 
     return Card(
       child: Padding(
@@ -39,12 +66,24 @@ class MaterialCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    material.titulo,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  // Título com o selo "Lido" no canto superior direito.
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          material.titulo,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (lido) ...[
+                        const SizedBox(width: 8),
+                        const _SeloLido(),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 6),
                   Wrap(
@@ -53,55 +92,71 @@ class MaterialCard extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       MateriaTag(materia: material.materia),
-                      Text(
-                        material.detalhe,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textoSecundario,
+                      if (material.autorNome.isNotEmpty)
+                        Text(
+                          'Prof. ${material.autorNome}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textoSecundario,
+                          ),
                         ),
-                      ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  if (ehVideo)
-                    FilledButton.icon(
-                      style: estiloBotaoCheio,
-                      onPressed: () => mostrarEmBreve(context, 'Vídeo'),
-                      icon: const Icon(Icons.play_circle_outline),
-                      label: const Text('Assistir vídeo'),
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: cor,
-                              side: BorderSide(color: cor),
-                              minimumSize: const Size(64, 44),
-                            ),
-                            onPressed: () =>
-                                mostrarEmBreve(context, 'Abrir online'),
-                            icon: const Icon(Icons.open_in_new, size: 18),
-                            label: const Text('Abrir'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: FilledButton.icon(
-                            style: estiloBotaoCheio,
-                            onPressed: () => mostrarEmBreve(context, 'Download'),
-                            icon: const Icon(Icons.download, size: 18),
-                            label: const Text('Baixar'),
-                          ),
-                        ),
-                      ],
+                  if (material.descricao.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      material.descricao,
+                      style: const TextStyle(color: AppColors.textoSecundario),
                     ),
+                  ],
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: cor,
+                      minimumSize: const Size(64, 44),
+                    ),
+                    onPressed: () => _abrir(context),
+                    icon: Icon(
+                      ehVideo ? Icons.play_circle_outline : Icons.open_in_new,
+                    ),
+                    label: Text(ehVideo ? 'Assistir vídeo' : 'Abrir material'),
+                  ),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Selo verde "✓ Lido".
+class _SeloLido extends StatelessWidget {
+  const _SeloLido();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: const BoxDecoration(
+        color: AppColors.verdeClaro,
+        borderRadius: AppRaio.borda,
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle, size: 16, color: AppColors.verde),
+          SizedBox(width: 4),
+          Text(
+            'Lido',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.verde,
+            ),
+          ),
+        ],
       ),
     );
   }

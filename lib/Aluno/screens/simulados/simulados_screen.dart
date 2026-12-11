@@ -1,23 +1,39 @@
 import 'package:app_ifacil/Aluno/aluno_routes.dart';
 import 'package:app_ifacil/Aluno/models/tipo_simulado.dart';
+import 'package:app_ifacil/Aluno/screens/simulados/widgets/escolher_quantidades.dart';
 import 'package:app_ifacil/Aluno/screens/simulados/widgets/simulado_card.dart';
 import 'package:app_ifacil/Aluno/screens/shell/aluno_shell.dart';
+import 'package:app_ifacil/Aluno/services/desempenho_service.dart';
 import 'package:app_ifacil/Aluno/widgets/aluno_scaffold.dart';
 import 'package:app_ifacil/Aluno/widgets/responsive_body.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
 import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:flutter/material.dart';
 
-/// Escolha do tipo de simulado.
-class SimuladosScreen extends StatelessWidget {
+/// Escolha do tipo de simulado, com os resultados do aluno.
+class SimuladosScreen extends StatefulWidget {
   const SimuladosScreen({super.key});
 
-  void _iniciar(BuildContext context, TipoSimulado tipo) {
+  @override
+  State<SimuladosScreen> createState() => _SimuladosScreenState();
+}
+
+class _SimuladosScreenState extends State<SimuladosScreen> {
+  late final Stream<Map<TipoSimulado, EstatisticasSimulado>> _estatisticas =
+      DesempenhoService.acompanharEstatisticasSimulados();
+
+  void _iniciar(ConfigSimulado config) {
     Navigator.pushNamed(
       context,
       AlunoRoutes.simuladoEmAndamento,
-      arguments: tipo,
+      arguments: config,
     );
+  }
+
+  /// Personalizado: primeiro escolhe as quantidades, depois começa.
+  Future<void> _montarPersonalizado() async {
+    final config = await escolherQuantidades(context);
+    if (config != null && mounted) _iniciar(config);
   }
 
   @override
@@ -25,7 +41,19 @@ class SimuladosScreen extends StatelessWidget {
     return AlunoScaffold(
       titulo: 'Simulados',
       onVoltar: () => AlunoShell.irPara(context, AbaAluno.inicio),
-      body: ResponsiveBody(
+      body: StreamBuilder<Map<TipoSimulado, EstatisticasSimulado>>(
+        stream: _estatisticas,
+        builder: (context, snapshot) =>
+            _conteudo(snapshot.data ?? const {}),
+      ),
+    );
+  }
+
+  Widget _conteudo(Map<TipoSimulado, EstatisticasSimulado> estatisticas) {
+    final real = estatisticas[TipoSimulado.real];
+    final personalizado = estatisticas[TipoSimulado.personalizado];
+
+    return ResponsiveBody(
         children: [
           // Dica
           Card(
@@ -81,16 +109,17 @@ class SimuladosScreen extends StatelessWidget {
             cor: AppColors.verde,
             icone: Icons.timer_outlined,
             itens: const [
-              '40 questões (20 Mat. + 20 Port.)',
+              '30 questões (15 de Matemática + 15 de Português), '
+                  'como no seletivo',
               'Tempo limite: 3 horas',
               'Correção automática ao final',
-              'Estatísticas detalhadas',
+              'Vale pontos no 1º Simulado Real do dia',
             ],
             textoBotao: 'Iniciar Simulado Real',
-            onIniciar: () => _iniciar(context, TipoSimulado.real),
+            onIniciar: () => _iniciar(ConfigSimulado.real),
             rotuloResultado: 'Melhor resultado:',
-            resultado: '85%',
-            realizados: 3,
+            resultado: '${real?.melhor ?? 0}%',
+            realizados: real?.realizados ?? 0,
           ),
           SimuladoCard(
             titulo: TipoSimulado.personalizado.nome,
@@ -100,19 +129,18 @@ class SimuladosScreen extends StatelessWidget {
             cor: AppColors.azul,
             icone: Icons.tune,
             itens: const [
-              'Escolha a quantidade de questões',
-              'Questões de todas as matérias',
+              'Você escolhe quantas questões de cada matéria',
+              'Até 30 questões por matéria',
               'Sem limite de tempo',
-              'Feedback imediato por questão',
+              'Para treinar: não vale pontos',
             ],
             textoBotao: 'Criar Simulado Personalizado',
-            onIniciar: () => _iniciar(context, TipoSimulado.personalizado),
+            onIniciar: _montarPersonalizado,
             rotuloResultado: 'Média geral:',
-            resultado: '78%',
-            realizados: 12,
+            resultado: '${personalizado?.media ?? 0}%',
+            realizados: personalizado?.realizados ?? 0,
           ),
         ],
-      ),
     );
   }
 }

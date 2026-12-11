@@ -1,18 +1,19 @@
-import 'package:app_ifacil/Aluno/data/dados_mock.dart';
+import 'package:app_ifacil/Aluno/models/resumo_semanal.dart';
 import 'package:app_ifacil/Aluno/screens/home/widgets/desempenho_semanal_card.dart';
+import 'package:app_ifacil/Aluno/screens/home/widgets/dias_seguidos_chip.dart';
 import 'package:app_ifacil/Aluno/screens/home/widgets/meta_semanal_card.dart';
-import 'package:app_ifacil/Aluno/screens/home/widgets/missao_do_dia_card.dart';
+import 'package:app_ifacil/Aluno/screens/home/widgets/missao_do_dia_painel.dart';
 import 'package:app_ifacil/Aluno/screens/home/widgets/posicao_ranking_card.dart';
+import 'package:app_ifacil/Aluno/screens/home/widgets/ultimo_simulado_tile.dart';
 import 'package:app_ifacil/Aluno/screens/shell/aluno_shell.dart';
 import 'package:app_ifacil/Aluno/widgets/aluno_scaffold.dart';
 import 'package:app_ifacil/Aluno/widgets/atalho_card.dart';
+import 'package:app_ifacil/Aluno/widgets/avatar_usuario.dart';
 import 'package:app_ifacil/Aluno/widgets/estatistica_tile.dart';
 import 'package:app_ifacil/Aluno/widgets/grade_responsiva.dart';
 import 'package:app_ifacil/Aluno/widgets/responsive_body.dart';
 import 'package:app_ifacil/Aluno/widgets/secao_card.dart';
-import 'package:app_ifacil/core/constants/app_assets.dart';
 import 'package:app_ifacil/core/theme/app_colors.dart';
-import 'package:app_ifacil/core/theme/app_raio.dart';
 import 'package:flutter/material.dart';
 import 'package:app_ifacil/Aluno/utils/dados_usuario.dart';
 import 'package:app_ifacil/Aluno/services/desempenho_service.dart';
@@ -23,19 +24,44 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const aluno = DadosMock.aluno;
     final textos = Theme.of(context).textTheme;
 
     return AlunoScaffold(
-      // Faixa verde do topo: ícone do IFácil + saudação.
+      // Faixa verde do topo: foto do aluno + saudação + frase.
+      // Alta o bastante para a frase caber inteira em até 2 linhas.
+      alturaBarra: 100,
       tituloWidget: Row(
         children: [
-          Image.asset(AppAssets.logoIfacil, height: 40),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const AvatarUsuario(raio: 22),
+          ),
           const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              'Olá, ${DadosUsuario.primeiroNome}!',
-              overflow: TextOverflow.ellipsis,
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Olá, ${DadosUsuario.primeiroNome}!',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'Continue sua jornada de aprendizado',
+                  maxLines: 2,
+                  softWrap: true,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.3,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -44,31 +70,12 @@ class HomeScreen extends StatelessWidget {
         // Dias seguidos estudando.
         Padding(
           padding: const EdgeInsets.only(right: 12),
-          child: Chip(
-            avatar: const Icon(
-              Icons.local_fire_department,
-              color: AppColors.laranja,
-            ),
-            label: Text('${aluno.diasSequencia} dias'),
-            labelStyle: const TextStyle(color: AppColors.texto),
-            backgroundColor: Colors.white,
-            side: BorderSide.none,
-            shape: AppRaio.forma,
-          ),
+          child: const DiasSeguidosChip(),
         ),
       ],
       body: ResponsiveBody(
         children: [
-          const Text(
-            'Continue sua jornada de aprendizado',
-            style: TextStyle(color: AppColors.textoSecundario),
-          ),
-          const MissaoDoDiaCard(
-            descricao: 'Responda 10 questões',
-            feitas: DadosMock.missaoFeitas,
-            total: DadosMock.missaoTotal,
-            recompensa: '+50 pontos ao concluir',
-          ),
+          const MissaoDoDiaPainel(),
           StreamBuilder<Map<String, dynamic>>(
             stream: DesempenhoService.acompanharResumo(),
             builder: (context, snapshot) {
@@ -103,20 +110,25 @@ class HomeScreen extends StatelessWidget {
                       valor: '$pontos',
                       rotulo: 'Pontos',
                     ),
+                    const UltimoSimuladoTile(),
                   ],
                 ),
               );
             },
           ),
           const PosicaoRankingCard(),
-          const DesempenhoSemanalCard(
-            dias: DadosMock.desempenhoSemanal,
-            totalQuestoes: 48,
-            taxaAcerto: '68%',
+          _ComResumoSemanal(
+            builder: (resumo) => DesempenhoSemanalCard(
+              dias: resumo.dias,
+              totalQuestoes: resumo.totalQuestoes,
+              taxaAcerto: '${resumo.taxaAcerto}%',
+            ),
           ),
-          const MetaSemanalCard(
-            feitas: DadosMock.metaSemanalFeitas,
-            total: DadosMock.metaSemanalTotal,
+          _ComResumoSemanal(
+            builder: (resumo) => MetaSemanalCard(
+              feitas: resumo.respondidasNaSemana,
+              total: DesempenhoService.metaSemanal,
+            ),
           ),
           Text(
             'Continuar estudando',
@@ -148,6 +160,34 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Lê o resumo da semana do banco (gráfico, meta e missão do dia) e
+/// monta o card com [builder]. Enquanto carrega, mostra tudo zerado.
+class _ComResumoSemanal extends StatefulWidget {
+  const _ComResumoSemanal({required this.builder});
+
+  final Widget Function(ResumoSemanal resumo) builder;
+
+  @override
+  State<_ComResumoSemanal> createState() => _ComResumoSemanalState();
+}
+
+class _ComResumoSemanalState extends State<_ComResumoSemanal> {
+  late final Stream<ResumoSemanal> _resumo =
+      DesempenhoService.acompanharSemana();
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<ResumoSemanal>(
+      stream: _resumo,
+      builder: (context, snapshot) {
+        final resumo =
+            snapshot.data ?? ResumoSemanal.calcular(const [], DateTime.now());
+        return widget.builder(resumo);
+      },
     );
   }
 }
