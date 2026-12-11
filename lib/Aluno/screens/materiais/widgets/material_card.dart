@@ -9,7 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Card de um material (arquivo ou vídeo). O botão abre o link cadastrado
-/// pelo professor no navegador ou no app de vídeo do celular.
+/// pelo professor no navegador ou no app de vídeo do celular. Se o material
+/// tiver um vídeo de apoio, aparece um segundo botão para ele.
 class MaterialCard extends StatelessWidget {
   const MaterialCard({super.key, required this.material, this.lido = false});
 
@@ -18,8 +19,10 @@ class MaterialCard extends StatelessWidget {
   /// true se o aluno já abriu este material alguma vez.
   final bool lido;
 
-  Future<void> _abrir(BuildContext context) async {
-    final link = Uri.tryParse(material.url);
+  /// Abre [url] fora do app. Abrir o material ou o vídeo de apoio conta
+  /// como leitura.
+  Future<void> _abrir(BuildContext context, String url) async {
+    final link = Uri.tryParse(url);
     var abriu = false;
 
     if (link != null) {
@@ -115,12 +118,25 @@ class MaterialCard extends StatelessWidget {
                       backgroundColor: cor,
                       minimumSize: const Size(64, 44),
                     ),
-                    onPressed: () => _abrir(context),
+                    onPressed: () => _abrir(context, material.url),
                     icon: Icon(
                       ehVideo ? Icons.play_circle_outline : Icons.open_in_new,
                     ),
                     label: Text(ehVideo ? 'Assistir vídeo' : 'Abrir material'),
                   ),
+                  if (material.temVideoApoio) ...[
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: cor,
+                        side: BorderSide(color: cor),
+                        minimumSize: const Size(64, 44),
+                      ),
+                      onPressed: () => _abrir(context, material.videoUrl),
+                      icon: const Icon(Icons.play_circle_outline),
+                      label: const Text('Vídeo de apoio'),
+                    ),
+                  ],
                 ],
               ),
             ),

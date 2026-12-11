@@ -14,6 +14,7 @@ class MaterialEstudo {
     required this.materia,
     required this.tipo,
     required this.url,
+    this.videoUrl = '',
     this.descricao = '',
     this.autorNome = '',
     this.data = 0,
@@ -26,6 +27,13 @@ class MaterialEstudo {
 
   /// Link do arquivo ou do vídeo.
   final String url;
+
+  /// Link opcional de um vídeo de apoio (ex.: YouTube), além do material
+  /// principal. Vazio quando o professor não cadastrou.
+  final String videoUrl;
+
+  /// true se o material tem um vídeo de apoio.
+  bool get temVideoApoio => videoUrl.isNotEmpty;
 
   /// Texto opcional escrito pelo professor.
   final String descricao;
@@ -52,6 +60,7 @@ class MaterialEstudo {
       materia: materia,
       tipo: dados['tipo'] == 'video' ? TipoMaterial.video : TipoMaterial.arquivo,
       url: url,
+      videoUrl: dados['videoUrl']?.toString().trim() ?? '',
       descricao: dados['descricao']?.toString().trim() ?? '',
       autorNome: dados['autorNome']?.toString().trim() ?? '',
       data: (dados['data'] as num?)?.toInt() ?? 0,

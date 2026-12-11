@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:app_ifacil/Aluno/models/materia.dart';
 import 'package:app_ifacil/Aluno/screens/perfil/widgets/conquista_item.dart';
 import 'package:app_ifacil/Aluno/screens/perfil/widgets/progresso_materia.dart';
@@ -25,15 +27,50 @@ class PerfilScreen extends StatefulWidget {
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-  // Criados uma vez só, para não reconectar ao banco a cada atualização.
-  late final Stream<String?> _polo = PerfilService.acompanharPolo();
-  late final Stream<Map<String, dynamic>> _resumo =
-      DesempenhoService.acompanharResumo();
-  late final Stream<int> _diasSeguidos =
-      DesempenhoService.acompanharDiasSeguidos();
+  // Os dados ficam guardados aqui no State. Assim nenhum widget lá embaixo
+  // (dentro da rolagem ou da grade) escuta o banco direto: se algum deles
+  // for recriado ao rolar, ele só lê estes valores, sem se inscrever de
+  // novo no mesmo stream.
+  String? _polo;
+  Map<String, dynamic> _resumo = const {};
+  int _diasSeguidos = 0;
+
+  final _inscricoes = <StreamSubscription<Object?>>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _inscricoes.addAll([
+      PerfilService.acompanharPolo().listen(
+        (polo) => setState(() => _polo = polo),
+        onError: (_) {},
+      ),
+      DesempenhoService.acompanharResumo().listen(
+        (resumo) => setState(() => _resumo = resumo),
+        onError: (_) {},
+      ),
+      DesempenhoService.acompanharDiasSeguidos().listen(
+        (dias) => setState(() => _diasSeguidos = dias),
+        onError: (_) {},
+      ),
+    ]);
+  }
+
+  @override
+  void dispose() {
+    for (final inscricao in _inscricoes) {
+      inscricao.cancel();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final questoes = (_resumo['questoesRespondidas'] as num?)?.toInt() ?? 0;
+    final acertos = (_resumo['acertos'] as num?)?.toInt() ?? 0;
+    final pontos = (_resumo['pontos'] as num?)?.toInt() ?? 0;
+    final taxa = questoes == 0 ? 0 : (acertos * 100 / questoes).round();
+
     return AlunoScaffold(
       titulo: 'Meu perfil',
       body: ResponsiveBody(
@@ -45,10 +82,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
               DadosUsuario.nome,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            StreamBuilder<String?>(
-              stream: _polo,
-              builder: (context, polo) => Text(polo.data ?? 'Estudante IFMA'),
-            ),
+            Text(_polo ?? 'Estudante IFMA'),
           ],
         ),
         children: [
@@ -69,53 +103,37 @@ class _PerfilScreenState extends State<PerfilScreen> {
               ],
             ),
           ),
-          StreamBuilder<Map<String, dynamic>>(
-            stream: _resumo,
-            builder: (context, snapshot) {
-              final dados = snapshot.data ?? <String, dynamic>{};
-
-              final questoes =
-                  (dados['questoesRespondidas'] as num?)?.toInt() ?? 0;
-              final acertos = (dados['acertos'] as num?)?.toInt() ?? 0;
-              final pontos = (dados['pontos'] as num?)?.toInt() ?? 0;
-              final taxa = questoes == 0 ? 0 : (acertos * 100 / questoes).round();
-
-              return SecaoCard(
-                titulo: 'Estatísticas principais',
-                child: GradeResponsiva(
-                  larguraMaxItem: 200,
-                  children: [
-                    EstatisticaTile(
-                      icone: Icons.track_changes,
-                      cor: AppColors.verde,
-                      valor: '$questoes',
-                      rotulo: 'Questões respondidas',
-                    ),
-                    EstatisticaTile(
-                      icone: Icons.workspace_premium_outlined,
-                      cor: AppColors.laranja,
-                      valor: '$pontos',
-                      rotulo: 'Pontos totais',
-                    ),
-                    EstatisticaTile(
-                      icone: Icons.trending_up,
-                      cor: AppColors.azul,
-                      valor: '$taxa%',
-                      rotulo: 'Taxa de acerto',
-                    ),
-                    StreamBuilder<int>(
-                      stream: _diasSeguidos,
-                      builder: (context, dias) => EstatisticaTile(
-                        icone: Icons.local_fire_department,
-                        cor: AppColors.vermelho,
-                        valor: '${dias.data ?? 0}',
-                        rotulo: 'Dias de sequência',
-                      ),
-                    ),
-                  ],
+          SecaoCard(
+            titulo: 'Estatísticas principais',
+            child: GradeResponsiva(
+              larguraMaxItem: 200,
+              children: [
+                EstatisticaTile(
+                  icone: Icons.track_changes,
+                  cor: AppColors.verde,
+                  valor: '$questoes',
+                  rotulo: 'Questões respondidas',
                 ),
-              );
-            },
+                EstatisticaTile(
+                  icone: Icons.workspace_premium_outlined,
+                  cor: AppColors.laranja,
+                  valor: '$pontos',
+                  rotulo: 'Pontos totais',
+                ),
+                EstatisticaTile(
+                  icone: Icons.trending_up,
+                  cor: AppColors.azul,
+                  valor: '$taxa%',
+                  rotulo: 'Taxa de acerto',
+                ),
+                EstatisticaTile(
+                  icone: Icons.local_fire_department,
+                  cor: AppColors.vermelho,
+                  valor: '$_diasSeguidos',
+                  rotulo: 'Dias de sequência',
+                ),
+              ],
+            ),
           ),
           const SecaoCard(
             titulo: 'Progresso por matéria',

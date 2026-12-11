@@ -66,6 +66,7 @@ Lembre de gravar também `status: "aprovada"`.
 | `descricao`  | texto  | `"Material de apoio para português básico"`   |
 | `tipo`       | texto  | `"arquivo"` (ou `"video"`)                    |
 | `url`        | texto  | link `https://...` (ex.: Google Drive)        |
+| `videoUrl`   | texto  | opcional: link de um vídeo de apoio (ex.: YouTube) |
 | `autorId`    | texto  | uid do professor                              |
 | `autorNome`  | texto  | `"Claudio"`                                   |
 | `data`       | número | timestamp (mais novos aparecem primeiro)      |
